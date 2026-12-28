@@ -32,4 +32,6 @@ A responsive, dark-premium memory book website made for the 12th Commerce 2026�
 - `POST /api/memories` — saves `{ name, message }` to Postgres
 
 ## Hosting note
-Because the message wall writes to and reads from Neon Postgres via `server.js`, deploy this app on a Node.js host (or adapt `/api/memories` to a serverless function) with `DATABASE_URL` set in environment variables. Static-only hosts like GitHub Pages cannot run `server.js`.
+- **Vercel:** Configured via `vercel.json`, `scripts/build.js` (outputs static assets into `public/`), and serverless functions in `api/health.js` and `api/memories.js` (using `pg` + `@vercel/functions`). Add `DATABASE_URL` in **Vercel → Project Settings → Environment Variables**.
+- **Node.js hosts:** Run `npm start` with `DATABASE_URL` set in environment variables to serve the site and API via `server.js`.
+- **GitHub Pages:** Static-only; it cannot execute `server.js` or `api/*`.
