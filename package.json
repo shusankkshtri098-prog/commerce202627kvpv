@@ -1,0 +1,17 @@
+{
+  "name": "shusank-class-memory-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SHUSANK — 2026–27 Commerce Batch digital memory book with shared Neon Postgres guestbook",
+  "type": "module",
+  "scripts": {
+    "build": "node --check server.js && node --check script.js && node --check db/migrate.js",
+    "db:migrate": "node db/migrate.js",
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "pg": "^8.16.0"
+  }
+}

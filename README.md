@@ -1,27 +1,35 @@
 # SHUSANK — 2026–27 Commerce Batch Memory Website
 
-A responsive, dark-premium static website made for the 12th Commerce 2026–27 batch at KV Pragati Vihar.
+A responsive, dark-premium memory book website made for the 12th Commerce 2026–27 batch at KV Pragati Vihar, backed by Neon Postgres so every visitor sees the shared message wall.
 
 ## Files
 - `index.html` — page structure and content
 - `style.css` — design and responsive layout
-- `script.js` — mobile navigation and local memory wall
+- `script.js` — mobile navigation and shared memory wall client
+- `server.js` — Node.js HTTP server serving static assets and `/api/memories`
+- `db/schema.sql` — Postgres table schema for `memories`
+- `db/migrate.js` — idempotent migration script
 
-## Preview locally
-Open `index.html` in a browser.
+## Local setup
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Copy `.env.example` to `.env.local` and set `DATABASE_URL` to your Neon Postgres connection string.
+3. Apply the database schema:
+   ```bash
+   npm run db:migrate
+   ```
+4. Start the server:
+   ```bash
+   npm start
+   ```
+5. Open `http://localhost:3000`.
 
-## Publish free with GitHub Pages
-1. Sign in at https://github.com and create a **Public** repository (for example `shusank-class-memories`).
-2. Upload `index.html`, `style.css`, `script.js`, and this README. Keep the three website files in the repository root.
-3. Open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Choose branch **main** and folder **/(root)**, then Save.
-6. Wait a minute or two. GitHub will show your live website URL.
+## API
+- `GET /api/health` — checks Postgres connectivity
+- `GET /api/memories?limit=50&offset=0` — fetches shared memories (newest first)
+- `POST /api/memories` — saves `{ name, message }` to Postgres
 
-## Important note about the message wall
-This is a static GitHub Pages site. The guestbook saves messages only in the visitor's own browser using local storage. It does **not** publish messages to every visitor. A shared guestbook needs a database/backend service.
-
-## Personalise it
-- Replace the illustrated memory tiles with your own class photos if you have permission from the people shown.
-- Edit the batch name, school name, quotes and memories directly in `index.html`.
-- Keep classmates' privacy in mind: get their permission before publishing photos, names, or personal details publicly.
+## Hosting note
+Because the message wall writes to and reads from Neon Postgres via `server.js`, deploy this app on a Node.js host (or adapt `/api/memories` to a serverless function) with `DATABASE_URL` set in environment variables. Static-only hosts like GitHub Pages cannot run `server.js`.

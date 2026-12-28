@@ -110,15 +110,15 @@
 
     <section class="guestbook-section" id="guestbook">
       <div class="wrap guestbook">
-        <div><span class="section-index">04 / LEAVE YOUR MARK</span><h2>Add a line to<br><em>our memory wall.</em></h2><p>Write a favourite moment, an inside joke, or a message for the whole batch. It stays on this device unless you share it with the site owner.</p></div>
+        <div><span class="section-index">04 / LEAVE YOUR MARK</span><h2>Add a line to<br><em>our memory wall.</em></h2><p>Write a favourite moment, an inside joke, or a message for the whole batch. Every note is saved to our shared memory wall so everyone who visits can see it.</p></div>
         <form id="memoryForm">
           <label for="person">Your name / nickname</label><input id="person" maxlength="35" placeholder="e.g. The backbencher" required>
           <label for="message">Your memory</label><textarea id="message" maxlength="220" rows="4" placeholder="That one day when..." required></textarea>
-          <button class="btn primary" type="submit">Add to this device ↗</button>
-          <p class="form-note" id="formNote">Note: GitHub Pages is static hosting. Messages are saved only in this browser, not shared with everyone.</p>
+          <button class="btn primary" id="submitMemory" type="submit">Post to memory wall ↗</button>
+          <p class="form-note" id="formNote">Shared publicly with everyone who visits this site.</p>
         </form>
       </div>
-      <div class="wrap saved-wrap"><div class="saved-heading"><span class="section-index">RECENT NOTES</span><button id="clearNotes" class="clear-btn" type="button">Clear local notes</button></div><div id="savedNotes" class="saved-notes"><p class="empty">Your batch's notes will appear here.</p></div></div>
+      <div class="wrap saved-wrap"><div class="saved-heading"><span class="section-index">RECENT NOTES</span></div><div id="savedNotes" class="saved-notes"><p class="empty">Loading your batch's notes...</p></div><button id="loadMoreNotes" class="load-more-btn" type="button" hidden>Load older notes</button></div>
     </section>
 
     <section class="closing wrap" id="goodbye">
