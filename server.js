@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config as loadEnv } from "dotenv";
 import pg from "pg";
+import { createMemory, listMemories, sendJson } from "./lib/memories.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -19,9 +20,6 @@ if (!DATABASE_URL) {
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || "0.0.0.0";
-const MAX_BODY_BYTES = 4096;
-const DEFAULT_LIMIT = 50;
-const MAX_LIMIT = 100;
 
 const pool = new pg.Pool({
   connectionString: DATABASE_URL,
@@ -51,97 +49,6 @@ const ASSET_MIME_TYPES = new Map([
   [".ico", "image/x-icon"],
   [".woff2", "font/woff2"],
 ]);
-
-function sendJson(res, status, payload) {
-  const body = JSON.stringify(payload);
-  res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
-  });
-  res.end(body);
-}
-
-function readJsonBody(req) {
-  return new Promise((resolve, reject) => {
-    let size = 0;
-    const chunks = [];
-
-    req.on("data", (chunk) => {
-      size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
-        req.destroy();
-        const err = new Error("Payload too large");
-        err.statusCode = 413;
-        reject(err);
-        return;
-      }
-      chunks.push(chunk);
-    });
-
-    req.on("end", () => {
-      try {
-        const text = Buffer.concat(chunks).toString("utf8");
-        resolve(text ? JSON.parse(text) : {});
-      } catch {
-        const err = new Error("Invalid JSON body");
-        err.statusCode = 400;
-        reject(err);
-      }
-    });
-
-    req.on("error", reject);
-  });
-}
-
-function parseNonNegativeInt(raw, fallback) {
-  if (raw === null) return fallback;
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed) || parsed < 0) return fallback;
-  return parsed;
-}
-
-async function handleGetMemories(url, res) {
-  const requestedLimit = parseNonNegativeInt(url.searchParams.get("limit"), DEFAULT_LIMIT);
-  const limit = Math.min(Math.max(requestedLimit || DEFAULT_LIMIT, 1), MAX_LIMIT);
-  const offset = parseNonNegativeInt(url.searchParams.get("offset"), 0);
-
-  const { rows } = await pool.query(
-    `SELECT id, name, message, created_at
-     FROM memories
-     ORDER BY created_at DESC, id DESC
-     LIMIT $1 OFFSET $2`,
-    [limit + 1, offset]
-  );
-
-  const hasMore = rows.length > limit;
-  const notes = hasMore ? rows.slice(0, limit) : rows;
-  sendJson(res, 200, { notes, hasMore, limit, offset });
-}
-
-async function handleCreateMemory(req, res) {
-  const body = await readJsonBody(req);
-  const name = typeof body?.name === "string" ? body.name.trim() : "";
-  const message = typeof body?.message === "string" ? body.message.trim() : "";
-
-  if (!name || name.length > 35) {
-    sendJson(res, 400, { error: "Name must be between 1 and 35 characters." });
-    return;
-  }
-  if (!message || message.length > 220) {
-    sendJson(res, 400, { error: "Memory must be between 1 and 220 characters." });
-    return;
-  }
-
-  const { rows } = await pool.query(
-    `INSERT INTO memories (name, message)
-     VALUES ($1, $2)
-     RETURNING id, name, message, created_at`,
-    [name, message]
-  );
-
-  sendJson(res, 201, { note: rows[0] });
-}
 
 function serveStaticFile(filePath, contentType, res) {
   fs.readFile(filePath, (err, content) => {
@@ -195,15 +102,17 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === "/api/memories") {
       if (req.method === "GET") {
-        await handleGetMemories(url, res);
+        const payload = await listMemories(pool, url);
+        sendJson(res, 200, payload);
         return;
       }
       if (req.method === "POST") {
-        await handleCreateMemory(req, res);
+        const result = await createMemory(pool, req);
+        sendJson(res, result.status, result.payload);
         return;
       }
-      res.writeHead(405, { Allow: "GET, POST", "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ error: "Method not allowed" }));
+      res.setHeader("Allow", "GET, POST");
+      sendJson(res, 405, { error: "Method not allowed" });
       return;
     }
 
